@@ -6,7 +6,7 @@ for d in $HOME/go/bin $HOME/.dotnet/tools $HOME/.cargo/bin $HOME/.local/bin /App
 done
 
 export ZSH="$HOME/.oh-my-zsh"
-ZSH_THEME="philips"
+ZSH_THEME="agnoster"
 ZSH_THEME_RANDOM_CANDIDATES=(maran geoffgarside tonotdo michelebologna)
 
 # Enable agent forwarding support
