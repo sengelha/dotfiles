@@ -1,3 +1,5 @@
+;; -*- lexical-binding: t; -*-
+
 ;; JSON
 (use-package json-mode
   :ensure t)

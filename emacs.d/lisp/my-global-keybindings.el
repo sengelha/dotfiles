@@ -1,3 +1,5 @@
+;; -*- lexical-binding: t; -*-
+
 (global-set-key [(home)] 'beginning-of-line)
 (global-set-key [(end)] 'end-of-line)
 (global-set-key [(control tab)] 'bury-buffer)

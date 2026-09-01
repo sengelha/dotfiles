@@ -1,3 +1,5 @@
+;; -*- lexical-binding: t; -*-
+
 (defun font-candidate (&rest fonts)
   "Return existing font which first match."
   (cl-find-if (lambda (f) (find-font (font-spec :name f))) fonts))

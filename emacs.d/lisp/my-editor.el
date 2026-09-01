@@ -1,3 +1,5 @@
+;; -*- lexical-binding: t; -*-
+
 ;; Put backup files neatly away
 (let ((backup-dir "~/.emacs.d/backups")
       (auto-saves-dir "~/emacs.d/auto-saves"))
