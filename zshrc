@@ -1,5 +1,5 @@
 # Add extra directories to path
-for d in $HOME/go/bin $HOME/.dotnet/tools $HOME/.cargo/bin /Applications/Docker.app/Contents/Resources/bin; do
+for d in $HOME/go/bin $HOME/.dotnet/tools $HOME/.cargo/bin $HOME/.local/bin /Applications/Docker.app/Contents/Resources/bin; do
   if [[ -d $d ]]; then
     export PATH=$d:$PATH
   fi
