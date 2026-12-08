@@ -2,7 +2,7 @@
 --
 -- Based on https://github.com/nvim-lua/kickstart.nvim
 
--- Set <space> as the leaer key
+-- Set <space> as the leader key
 vim.g.mapleader = ' '
 vim.g.maplocalleader = ' '
 
@@ -12,7 +12,7 @@ vim.g.have_nerd_font = true
 -- Enable line numbers
 vim.o.number = true
 
--- Dont' show the mode, since it's already in the status line
+-- Don't show the mode, since it's already in the status line
 vim.o.showmode = false
 
 -- Sync clipboard between OS and Neovim
@@ -28,7 +28,7 @@ vim.o.undofile = true
 vim.o.ignorecase = true
 vim.o.smartcase = true
 
--- Add gutter on far left for displaying signs likeke LSP diagnostics or Git changes
+-- Add gutter on far left for displaying signs like LSP diagnostics or Git changes
 vim.o.signcolumn = 'yes'
 
 -- Reduce times to make nvim more responsive
@@ -93,7 +93,7 @@ local lazypath = vim.fn.stdpath 'data' .. '/lazy/lazy.nvim'
 if not (vim.uv or vim.loop).fs_stat(lazypath) then
   local lazyrepo = 'https://github.com/folke/lazy.nvim.git'
   local out = vim.fn.system { 'git', 'clone', '--filter=blob:none', '--branch=stable', lazyrepo, lazypath }
-  if vim.v.shell_error ~= 0 then error('Error cloning lazy:nvim:\n' .. out) end
+  if vim.v.shell_error ~= 0 then error('Error cloning lazy.nvim:\n' .. out) end
 end
 
 vim.opt.rtp:prepend(lazypath)
@@ -111,6 +111,41 @@ require('lazy').setup({
         topdelete = { text = '‾' },
         changedelete = { text = '~' },
       },
+      on_attach = function(bufnr)
+        local gs = require 'gitsigns'
+        local map = function(mode, lhs, rhs, desc) vim.keymap.set(mode, lhs, rhs, { buffer = bufnr, desc = desc }) end
+
+        -- Navigation (fall back to the built-in diff motions in diff mode)
+        map('n', ']c', function()
+          if vim.wo.diff then
+            vim.cmd.normal { ']c', bang = true }
+          else
+            gs.nav_hunk 'next'
+          end
+        end, 'Jump to next git [c]hange')
+        map('n', '[c', function()
+          if vim.wo.diff then
+            vim.cmd.normal { '[c', bang = true }
+          else
+            gs.nav_hunk 'prev'
+          end
+        end, 'Jump to previous git [c]hange')
+
+        -- Actions on hunks
+        map('v', '<leader>hs', function() gs.stage_hunk { vim.fn.line '.', vim.fn.line 'v' } end, 'git [s]tage hunk')
+        map('v', '<leader>hr', function() gs.reset_hunk { vim.fn.line '.', vim.fn.line 'v' } end, 'git [r]eset hunk')
+        map('n', '<leader>hs', gs.stage_hunk, 'git [s]tage hunk')
+        map('n', '<leader>hr', gs.reset_hunk, 'git [r]eset hunk')
+        map('n', '<leader>hS', gs.stage_buffer, 'git [S]tage buffer')
+        map('n', '<leader>hR', gs.reset_buffer, 'git [R]eset buffer')
+        map('n', '<leader>hp', gs.preview_hunk, 'git [p]review hunk')
+        map('n', '<leader>hb', function() gs.blame_line { full = true } end, 'git [b]lame line')
+        map('n', '<leader>hd', gs.diffthis, 'git [d]iff against index')
+        map('n', '<leader>hD', function() gs.diffthis '@' end, 'git [D]iff against last commit')
+
+        -- Toggles
+        map('n', '<leader>tb', gs.toggle_current_line_blame, '[T]oggle git show [b]lame line')
+      end,
     },
   },
 
@@ -120,7 +155,7 @@ require('lazy').setup({
     event = 'VimEnter',
     opts = {
       delay = 0,
-      icons = { mappings = vim.g.have_herd_font },
+      icons = { mappings = vim.g.have_nerd_font },
       spec = {
         { '<leader>s', group = '[S]earch', mode = { 'n', 'v' } },
         { '<leader>t', group = '[T]oggle' },
@@ -265,8 +300,16 @@ require('lazy').setup({
       })
 
       local servers = {
-        rust_analyzer = {}, -- Rust language support
-        stylua = {}, -- Lua formatting
+        rust_analyzer = {}, -- Rust
+        clangd = {}, -- C and C++
+        bashls = {}, -- Shell scripts
+        gopls = {}, -- Go
+        ruff = {}, -- Python linting, code actions and formatting
+        basedpyright = {}, -- Python types and navigation
+        csharp_ls = {}, -- C#
+        taplo = {}, -- TOML
+        yamlls = {},
+        jsonls = {},
         lua_ls = {
           on_init = function(client)
             client.server_capabilities.documentFormattingProvider = false -- Disable formatting (formatting is done by stylua)
@@ -300,15 +343,30 @@ require('lazy').setup({
         },
       }
 
-      local ensure_installed = vim.tbl_keys(servers or {})
-      vim.list_extend(ensure_installed, {})
+      -- Toolchain Mason needs to install each server; without it (and without the
+      -- server already on PATH) the server is skipped instead of failing noisily.
+      local installer = { csharp_ls = 'dotnet', gopls = 'go', bashls = 'npm', yamlls = 'npm', jsonls = 'npm', basedpyright = 'python3' }
 
-      require('mason-tool-installer').setup { ensure_installed = ensure_installed }
-
+      local ensure_installed = {}
       for name, server in pairs(servers) do
         vim.lsp.config(name, server)
-        vim.lsp.enable(name)
+        local cmd = vim.lsp.config[name].cmd
+        local on_path = type(cmd) == 'table' and vim.fn.executable(cmd[1]) == 1
+        if on_path then
+          vim.lsp.enable(name) -- Already installed (e.g. clangd, rust-analyzer): don't duplicate it in Mason
+        elseif not installer[name] or vim.fn.executable(installer[name]) == 1 then
+          table.insert(ensure_installed, name)
+          vim.lsp.enable(name)
+        end
       end
+
+      -- Non-LSP tools (formatters, etc.) to install through Mason
+      vim.list_extend(ensure_installed, {
+        'stylua', -- Lua formatting
+        'shfmt', -- Shell formatting
+      })
+
+      require('mason-tool-installer').setup { ensure_installed = ensure_installed }
     end,
   },
 
@@ -328,18 +386,28 @@ require('lazy').setup({
     opts = {
       notify_on_error = false,
       format_on_save = function(bufnr)
-        local enabled_filetypes = {
-        }
-        if enabled_filetypes[vim.bo[bufnr].filetype] then
-          return { timeout_ms = 500 }
-        else
+        local ft = vim.bo[bufnr].filetype
+        local enabled_filetypes = { lua = true, rust = true, python = true, go = true, sh = true, c = true, cpp = true }
+        if not enabled_filetypes[ft] then return nil end
+        -- Only run when a formatter is actually installed, so saving never warns
+        if #require('conform').list_formatters(bufnr) == 0 then return nil end
+        -- Don't impose clang-format's default style on projects without a .clang-format
+        if (ft == 'c' or ft == 'cpp') and #vim.fs.find({ '.clang-format', '_clang-format' }, { path = vim.api.nvim_buf_get_name(bufnr), upward = true }) == 0 then
           return nil
         end
+        return { timeout_ms = 500 }
       end,
       default_format_opts = {
         lsp_format = 'fallback',
       },
       formatters_by_ft = {
+        lua = { 'stylua' },
+        rust = { 'rustfmt' },
+        python = { 'ruff_format' },
+        go = { 'gofmt' },
+        sh = { 'shfmt' },
+        c = { 'clang-format' },
+        cpp = { 'clang-format' },
       },
     },
   },
@@ -402,7 +470,7 @@ require('lazy').setup({
     opts = { signs = false },
   },
 
-  -- Collection of various mall independent plugins/modules
+  -- Collection of various small independent plugins/modules
   {
     'nvim-mini/mini.nvim',
     config = function()
@@ -413,7 +481,37 @@ require('lazy').setup({
     end,
   },
 
-  -- TODO: Add treesitter
+  -- Treesitter: syntax highlighting, indenting and folding (main branch).
+  -- Building parsers needs the `tree-sitter` CLI (brew install tree-sitter-cli)
+  -- and a C compiler. The org parser is handled by orgmode itself.
+  {
+    'nvim-treesitter/nvim-treesitter',
+    branch = 'main',
+    lazy = false,
+    build = ':TSUpdate',
+    config = function()
+      local parsers = {
+        'bash', 'c', 'c_sharp', 'cmake', 'cpp', 'diff', 'dockerfile', 'gitcommit',
+        'go', 'json', 'lua', 'markdown', 'markdown_inline', 'python', 'query',
+        'regex', 'rust', 'toml', 'vim', 'vimdoc', 'yaml',
+      }
+      -- Installs only what is missing; runs asynchronously
+      if vim.fn.executable 'tree-sitter' == 1 then require('nvim-treesitter').install(parsers) end
+
+      vim.api.nvim_create_autocmd('FileType', {
+        group = vim.api.nvim_create_augroup('my-treesitter', { clear = true }),
+        desc = 'Start treesitter highlighting, indenting and folding when a parser exists',
+        callback = function(args)
+          local lang = vim.treesitter.language.get_lang(args.match)
+          if not lang or not pcall(vim.treesitter.start, args.buf, lang) then return end
+          vim.bo[args.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+          vim.wo[0][0].foldmethod = 'expr'
+          vim.wo[0][0].foldexpr = 'v:lua.vim.treesitter.foldexpr()'
+          vim.wo[0][0].foldlevel = 99 -- Start with everything unfolded
+        end,
+      })
+    end,
+  },
 
   -- Lualine status line
   {
@@ -435,14 +533,14 @@ require('lazy').setup({
     ft = { 'org' },
     config = function()
       local function find_org_root()
-        for i, v in ipairs({'~/proj/github/sengelha/org-mode', 'D:/proj/github/sengelha/org-mode'}) do
-          if vim.fn.isdirectory(v) then
-            return v
-          end
+        for _, dir in ipairs { '~/proj/github/sengelha/org-mode', 'D:/proj/github/sengelha/org-mode' } do
+          -- isdirectory() returns 0 or 1, and 0 is truthy in Lua
+          if vim.fn.isdirectory(vim.fn.expand(dir)) == 1 then return vim.fn.expand(dir) end
         end
         return nil
       end
-      local org_root = find_org_root();
+      local org_root = find_org_root()
+      if not org_root then return end -- No notes repository on this machine
       require('orgmode').setup({
         org_agenda_files = { org_root .. '/agenda/**/*' },
         org_capture_templates = {
