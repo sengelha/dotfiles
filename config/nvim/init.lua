@@ -345,7 +345,18 @@ require('lazy').setup({
 
       -- Toolchain Mason needs to install each server; without it (and without the
       -- server already on PATH) the server is skipped instead of failing noisily.
-      local installer = { csharp_ls = 'dotnet', gopls = 'go', bashls = 'npm', yamlls = 'npm', jsonls = 'npm', basedpyright = 'python3' }
+      local installer = { gopls = 'go', bashls = 'npm', yamlls = 'npm', jsonls = 'npm', basedpyright = 'python3' }
+
+      -- csharp-ls is a .NET tool whose latest release targets .NET 11, so Mason's
+      -- install fails on older SDKs. Returns true when `dotnet` is at least `min_major`.
+      local function dotnet_at_least(min_major)
+        if vim.fn.executable 'dotnet' == 0 then return false end
+        local out = vim.fn.system { 'dotnet', '--list-sdks' }
+        for major in out:gmatch '(%d+)%.%d+%.%d+' do
+          if tonumber(major) >= min_major then return true end
+        end
+        return false
+      end
 
       local ensure_installed = {}
       for name, server in pairs(servers) do
@@ -354,6 +365,11 @@ require('lazy').setup({
         local on_path = type(cmd) == 'table' and vim.fn.executable(cmd[1]) == 1
         if on_path then
           vim.lsp.enable(name) -- Already installed (e.g. clangd, rust-analyzer): don't duplicate it in Mason
+        elseif name == 'csharp_ls' then
+          if dotnet_at_least(11) then
+            table.insert(ensure_installed, name)
+            vim.lsp.enable(name)
+          end
         elseif not installer[name] or vim.fn.executable(installer[name]) == 1 then
           table.insert(ensure_installed, name)
           vim.lsp.enable(name)
