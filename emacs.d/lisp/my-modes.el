@@ -13,7 +13,14 @@
                            csharp-ts-mode
                            yaml-ts-mode
                            json-ts-mode
-                           cmake-ts-mode)))
+                           cmake-ts-mode
+                           c-ts-mode
+                           c++-ts-mode
+                           c-or-c++-ts-mode
+                           bash-ts-mode
+                           toml-ts-mode
+                           dockerfile-ts-mode
+                           go-ts-mode)))
 
 ;; LaTeX
 (use-package tex
@@ -27,7 +34,7 @@
   :hook (LaTeX-mode . (lambda ()
                         (setq indent-tabs-mode nil)
                         (setq tab-width 2)
-                        (setopt display-fill-column-indicator-column 80)
+                        (setq-local display-fill-column-indicator-column 80)
                         (display-fill-column-indicator-mode)
                         (turn-on-auto-fill)
                         (turn-on-reftex))))
@@ -47,7 +54,7 @@
   :hook (markdown-mode . (lambda ()
                            (setq indent-tabs-mode nil)
                            (setq tab-width 4)
-                           (setopt display-fill-column-indicator-column 130)
+                           (setq-local display-fill-column-indicator-column 130)
                            (display-fill-column-indicator-mode))))
 
 ;; Terraform
@@ -57,8 +64,7 @@
 (defun my-csharp-setup ()
   "Settings for C# buffers."
   (setq indent-tabs-mode t)
-  (setq tab-width 4)
-  (electric-pair-local-mode 1))
+  (setq tab-width 4))
 
 (use-package csharp-mode
   :ensure nil
@@ -75,17 +81,64 @@
   '((csharp-ts-mode . ("csharp-ls" "OmniSharp" "omnisharp"))
     (python-ts-mode . ("pylsp" "pyright-langserver" "basedpyright-langserver"
                        "jedi-language-server" "ruff"))
-    (rust-ts-mode   . ("rust-analyzer")))
+    (rust-ts-mode   . ("rust-analyzer"))
+    ((c-ts-mode c++-ts-mode) . ("clangd"))
+    (bash-ts-mode   . ("bash-language-server"))
+    (go-ts-mode     . ("gopls")))
   "Alist of major modes and the language server executables Eglot can use.")
 
 (defun my-eglot-ensure ()
   "Start Eglot in this buffer if a language server for it is installed."
-  (when (cl-some #'executable-find (alist-get major-mode my-eglot-servers))
+  (when (cl-some #'executable-find
+                 (cdr (cl-assoc major-mode my-eglot-servers
+                                :test (lambda (mode key)
+                                        (memq mode (ensure-list key))))))
     (eglot-ensure)))
 
 (use-package eglot
   :ensure nil
-  :hook ((csharp-ts-mode python-ts-mode rust-ts-mode) . my-eglot-ensure))
+  :custom
+  ;; Don't keep a log of every JSON-RPC message; it costs time and memory.
+  (eglot-events-buffer-config '(:size 0))
+  :hook ((csharp-ts-mode python-ts-mode rust-ts-mode c-ts-mode c++-ts-mode
+          bash-ts-mode go-ts-mode)
+         . my-eglot-ensure))
+
+;; Apheleia: format on save, asynchronously and without moving point. It is only
+;; turned on where the formatter Apheleia uses for the mode is installed. C and
+;; C++ also need a .clang-format file, so clang-format's default style is never
+;; imposed on someone else's project.
+(defvar my-format-on-save-formatters
+  '((python-ts-mode . "black")
+    (rust-ts-mode   . "rustfmt")
+    (go-ts-mode     . "gofmt")
+    (bash-ts-mode   . "shfmt")
+    (c-ts-mode      . "clang-format")
+    (c++-ts-mode    . "clang-format"))
+  "Alist of major modes and the formatter executable Apheleia runs for them.")
+
+(defun my-apheleia-maybe ()
+  "Enable `apheleia-mode' in this buffer if its formatter is available."
+  (let ((formatter (alist-get major-mode my-format-on-save-formatters)))
+    (when (and formatter
+               (executable-find formatter)
+               (or (not (equal formatter "clang-format"))
+                   (locate-dominating-file default-directory ".clang-format")))
+      (apheleia-mode 1))))
+
+(use-package apheleia
+  :commands apheleia-mode
+  :hook ((python-ts-mode rust-ts-mode go-ts-mode bash-ts-mode
+          c-ts-mode c++-ts-mode)
+         . my-apheleia-maybe))
+
+;; Jinx: fast just-in-time spell checking (needs the enchant library; on macOS
+;; `brew install enchant pkgconf'). Skipped entirely if enchant isn't installed.
+(use-package jinx
+  :if (or (executable-find "enchant-2") (executable-find "enchant"))
+  :hook ((text-mode prog-mode conf-mode) . jinx-mode)
+  :bind (("M-$"   . jinx-correct)
+         ("C-M-$" . jinx-languages)))
 
 ;; Flymake: built-in on-the-fly diagnostics (also used by Eglot)
 (use-package flymake

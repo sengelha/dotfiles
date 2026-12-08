@@ -21,6 +21,10 @@
 (editorconfig-mode 1)                  ; Respect .editorconfig files
 (when (fboundp 'pixel-scroll-precision-mode)
   (pixel-scroll-precision-mode 1))     ; Smooth trackpad/mouse scrolling
+(electric-pair-mode 1)                 ; Auto-insert matching brackets and quotes
+(repeat-mode 1)                        ; Repeat commands with a single key (e.g. C-x o o)
+(winner-mode 1)                        ; Undo/redo window layouts with C-c <left>/<right>
+(setq use-short-answers t)             ; y/n instead of yes/no
 
 ;; Configure whitespace display
 (global-whitespace-mode 1)
@@ -44,76 +48,23 @@
   ((emacs-startup . treemacs)
    (server-after-make-frame . treemacs)))
 
-;; vertico: minibuffer completion
-(use-package vertico
-  :config
-  (setq vertico-cycle t)
-  (setq vertico-resize nil)
-  (vertico-mode 1))
-
-;; consult: search and navigate via completing-read
-(use-package consult
-  :bind (("C-x b" . consult-buffer)    ; Buffers, recent files and bookmarks
-         ("M-y"   . consult-yank-pop)
-         ("M-g g" . consult-goto-line)
-         ("M-g i" . consult-imenu)
-         ("M-s l" . consult-line)
-         ("M-s r" . consult-ripgrep)))
-
-;; corfu: in-buffer completion
-(use-package corfu
-  :init
-  (global-corfu-mode)
-  (corfu-history-mode))
-
-;; emacs: additional completion-related settings
-(use-package emacs
+;; dired: directory editor
+(use-package dired
+  :ensure nil
   :custom
-  (tab-always-indent 'complete)
-  (text-mode-ispell-word-completion nil)
-  (read-extended-command-predicate #'command-completion-default-include-p))
-
-;; orderless: use `orderless' completion style.
-(use-package orderless
-  :custom
-  (completion-styles '(orderless basic))
-  (completion-category-overrides '((file (styles partial-completion))
-                                   (eglot (styles orderless))
-                                   (eglot-capf (styles orderless))))
-  (completion-category-defaults nil) ;; Disable defaults, use our settings
-  (completion-pcm-leading-wildcard t)) ;; Emacs 31: partial-completion behaves like substring
-
-;; marginalia: Provide helpful annotations next to completion candidates
-(use-package marginalia
+  (dired-dwim-target t)                           ; Copy/move to the other visible Dired window
+  (dired-kill-when-opening-new-dired-buffer t)    ; Don't pile up Dired buffers
+  (dired-listing-switches "-alh")                 ; Human-readable sizes
   :config
-  (marginalia-mode 1))
+  ;; macOS ships BSD ls; GNU ls (coreutils' gls) can group directories first.
+  (when-let* (((eq system-type 'darwin))
+              (gls (executable-find "gls")))
+    (setq insert-directory-program gls
+          dired-listing-switches "-alh --group-directories-first")))
 
-;; cape
-(use-package cape
-  :bind ("C-c p" . cape-prefix-map) ;; Alternative key: M-<tab>, M-p, M-+
-  :init
-  (add-hook 'completion-at-point-functions #'cape-dabbrev)
-  (add-hook 'completion-at-point-functions #'cape-file)
-  (add-hook 'completion-at-point-functions #'cape-elisp-block))
-
-;; embark: mini-buffer actions rooted in keymaps
-(use-package embark
-  :bind
-  (("C-." . embark-act)         ;; pick some comfortable binding
-   ("C-;" . embark-dwim)        ;; good alternative: M-.
-   ("C-h B" . embark-bindings)) ;; alternative for `describe-bindings'
-  :init
-  (setq prefix-help-command #'embark-prefix-help-command)
-  :config
-  (add-to-list 'display-buffer-alist
-               '("\\`\\*Embark Collect \\(Live\\|Completions\\)\\*"
-                 nil
-                 (window-parameters (mode-line-format . none)))))
-
-(use-package embark-consult
-  ;; only need to install it, embark loads it after consult if found
-  :hook
-  (embark-collect-mode . consult-preview-at-point-mode))
+;; nerd-icons-dired: file icons in Dired
+(use-package nerd-icons-dired
+  :hook (dired-mode . nerd-icons-dired-mode))
 
 ;; which-key: interactive help when using C-c, etc. (built in since Emacs 30)
 (use-package which-key
@@ -122,25 +73,6 @@
   (which-key-idle-delay 0.3)
   :config
   (which-key-mode 1))
-
-;; savehist: Persist history over Emacs restarts
-(use-package savehist
-  :init
-  (savehist-mode))
-
-;; helpful: Better help
-(use-package helpful
-  :bind
-  ([remap describe-function] . helpful-function)
-  ([remap describe-command] . helpful-command)
-  ([remap describe-variable] . helpful-variable)
-  ([remap describe-key] . helpful-key))
-
-;; keyfreq: Track which commands I use; show with M-x keyfreq-show
-(use-package keyfreq
-  :config
-  (keyfreq-mode 1)
-  (keyfreq-autosave-mode 1))
 
 (provide 'my-ui)
 ;;; my-ui.el ends here

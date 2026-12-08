@@ -12,19 +12,20 @@ installed, instead of failing."
   (with-selected-frame frame
     (let* ((fixed-font (my-font-candidate "BlexMono Nerd Font" "Inconsolata Nerd Font" "Inconsolata" "Fira Code" "Consolas" "Menlo" "DejaVu Sans Mono"))
            (variable-font (my-font-candidate "SF Pro" "Segoe UI" "Ubuntu Sans" "Lucida Grande" "Helvetica Neue" "Helvetica" "Arial"))
-           (fixed-font-height 140)
-           (variable-font-height 140))
+           (default-height 140))
       (when fixed-font
         (set-face-attribute 'default nil
                             :family fixed-font
-                            :height fixed-font-height)
+                            :height default-height)
+        ;; Relative heights (1.0) so these faces follow the default face and
+        ;; scale with `text-scale-adjust'.
         (set-face-attribute 'fixed-pitch nil
                             :family fixed-font
-                            :height fixed-font-height))
+                            :height 1.0))
       (when variable-font
         (set-face-attribute 'variable-pitch nil
                             :family variable-font
-                            :height variable-font-height)))))
+                            :height 1.0)))))
 
 (add-hook 'after-make-frame-functions #'my-frame-setup)
 (unless (daemonp)

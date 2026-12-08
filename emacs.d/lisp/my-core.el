@@ -14,6 +14,9 @@
 (setq package-archives '(("gnu"    . "https://elpa.gnu.org/packages/")
                          ("nongnu" . "https://elpa.nongnu.org/nongnu/")
                          ("melpa"  . "https://melpa.org/packages/")))
+;; Prefer released packages from GNU/NonGNU ELPA over MELPA snapshots of the
+;; same package (equal priorities would let the newest version win).
+(setq package-archive-priorities '(("gnu" . 3) ("nongnu" . 2) ("melpa" . 1)))
 
 (require 'use-package)
 (setq use-package-always-ensure t)

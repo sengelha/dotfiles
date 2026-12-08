@@ -5,6 +5,7 @@
 (require 'my-core)
 (require 'my-theme)
 (require 'my-ui)
+(require 'my-completion)
 (require 'my-global-keybindings)
 (require 'my-editor)
 (require 'my-modes)

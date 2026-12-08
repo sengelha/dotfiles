@@ -16,5 +16,19 @@
   :if (executable-find "direnv")
   :hook (after-init . envrc-global-mode))
 
+;; helpful: Better help
+(use-package helpful
+  :bind
+  ([remap describe-function] . helpful-function)
+  ([remap describe-command] . helpful-command)
+  ([remap describe-variable] . helpful-variable)
+  ([remap describe-key] . helpful-key))
+
+;; keyfreq: Track which commands I use; show with M-x keyfreq-show
+(use-package keyfreq
+  :config
+  (keyfreq-mode 1)
+  (keyfreq-autosave-mode 1))
+
 (provide 'my-tools)
 ;;; my-tools.el ends here
