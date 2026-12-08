@@ -347,8 +347,12 @@ require('lazy').setup({
       -- server already on PATH) the server is skipped instead of failing noisily.
       local installer = { gopls = 'go', bashls = 'npm', yamlls = 'npm', jsonls = 'npm', basedpyright = 'python3' }
 
-      -- csharp-ls is a .NET tool whose latest release targets .NET 11, so Mason's
-      -- install fails on older SDKs. Returns true when `dotnet` is at least `min_major`.
+      -- csharp-ls is a .NET tool, and Mason's install fails when the installed SDK is
+      -- older than the .NET version its latest release targets (11 as of csharp-ls
+      -- 0.29). Raise this number when a newer csharp-ls requires a newer SDK.
+      local csharp_ls_min_dotnet = 11
+
+      -- Returns true when `dotnet` is at least `min_major`.
       local function dotnet_at_least(min_major)
         if vim.fn.executable 'dotnet' == 0 then return false end
         local out = vim.fn.system { 'dotnet', '--list-sdks' }
@@ -366,7 +370,7 @@ require('lazy').setup({
         if on_path then
           vim.lsp.enable(name) -- Already installed (e.g. clangd, rust-analyzer): don't duplicate it in Mason
         elseif name == 'csharp_ls' then
-          if dotnet_at_least(11) then
+          if dotnet_at_least(csharp_ls_min_dotnet) then
             table.insert(ensure_installed, name)
             vim.lsp.enable(name)
           end
