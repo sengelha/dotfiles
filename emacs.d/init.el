@@ -1,6 +1,6 @@
 ;;; -*- lexical-binding: t -*-
 
-(add-to-list 'load-path (expand-file-name "~/.emacs.d/lisp"))
+(add-to-list 'load-path (expand-file-name "lisp" user-emacs-directory))
 
 (require 'my-core)
 (require 'my-theme)

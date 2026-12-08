@@ -7,7 +7,11 @@
 (set-fringe-mode 10)                   ; Give some breathing room
 (column-number-mode 1)                 ; Show column number in the mode line
 (line-number-mode 1)                   ; Show line number in the mode line
-(global-display-line-numbers-mode t)
+
+;; Line numbers for code and prose, but not for treemacs, magit, terminals, org...
+(dolist (hook '(prog-mode-hook text-mode-hook))
+  (add-hook hook #'display-line-numbers-mode))
+(add-hook 'org-mode-hook (lambda () (display-line-numbers-mode -1)))
 
 ;; Built-in conveniences
 (recentf-mode 1)                       ; Remember recently opened files (used by consult-buffer)
@@ -73,7 +77,9 @@
 (use-package orderless
   :custom
   (completion-styles '(orderless basic))
-  (completion-category-overrides '((file (styles partial-completion))))
+  (completion-category-overrides '((file (styles partial-completion))
+                                   (eglot (styles orderless))
+                                   (eglot-capf (styles orderless))))
   (completion-category-defaults nil) ;; Disable defaults, use our settings
   (completion-pcm-leading-wildcard t)) ;; Emacs 31: partial-completion behaves like substring
 
@@ -121,10 +127,6 @@
 (use-package savehist
   :init
   (savehist-mode))
-
-;; flycheck: on-the-fly syntax checking
-(use-package flycheck
-  :init (global-flycheck-mode))
 
 ;; helpful: Better help
 (use-package helpful

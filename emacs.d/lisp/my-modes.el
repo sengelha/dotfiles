@@ -1,6 +1,8 @@
 ;; -*- lexical-binding: t; -*-
 
 ;; Tree-sitter: use the built-in *-ts-mode variants for these languages.
+;; These replace the json-mode, yaml-mode, cmake-mode and rust-mode packages,
+;; which are no longer needed.
 ;; Emacs asks before downloading a missing grammar the first time a file of
 ;; that type is visited (`treesit-auto-install-grammar' defaults to `ask').
 (use-package treesit
@@ -12,9 +14,6 @@
                            yaml-ts-mode
                            json-ts-mode
                            cmake-ts-mode)))
-
-;; JSON
-(use-package json-mode)
 
 ;; LaTeX
 (use-package tex
@@ -51,9 +50,6 @@
                            (setopt display-fill-column-indicator-column 130)
                            (display-fill-column-indicator-mode))))
 
-;; CMake
-(use-package cmake-mode)
-
 ;; Terraform
 (use-package terraform-mode)
 
@@ -72,35 +68,37 @@
 (use-package csproj-mode
   :mode (("\\.props\\'" . csproj-mode)))
 
-;; YAML
-(use-package yaml-mode)
+;; Eglot: built-in LSP client. It reports through Flymake and completes through
+;; corfu/orderless like everything else. Servers are only started when one is
+;; installed, so visiting a file never errors out over a missing executable.
+(defvar my-eglot-servers
+  '((csharp-ts-mode . ("csharp-ls" "OmniSharp" "omnisharp"))
+    (python-ts-mode . ("pylsp" "pyright-langserver" "basedpyright-langserver"
+                       "jedi-language-server" "ruff"))
+    (rust-ts-mode   . ("rust-analyzer")))
+  "Alist of major modes and the language server executables Eglot can use.")
 
-;; lsp-mode: Language server mode
-(defun my-lsp-mode-setup-completion ()
-  "Filter LSP completions with orderless, so they behave like the rest of corfu."
-  (setf (alist-get 'styles (alist-get 'lsp-capf completion-category-defaults))
-        '(orderless)))
+(defun my-eglot-ensure ()
+  "Start Eglot in this buffer if a language server for it is installed."
+  (when (cl-some #'executable-find (alist-get major-mode my-eglot-servers))
+    (eglot-ensure)))
 
-(use-package lsp-mode
-  :init
-  (setq lsp-keymap-prefix "C-c l")
-  :custom
-  (lsp-completion-provider :none)      ; Use corfu, not company
-  :hook ((csharp-mode . lsp)
-         (csharp-ts-mode . lsp)
-         (python-mode . lsp)
-         (python-ts-mode . lsp)
-         (lsp-mode . lsp-enable-which-key-integration)
-         (lsp-completion-mode . my-lsp-mode-setup-completion))
-  :commands lsp)
+(use-package eglot
+  :ensure nil
+  :hook ((csharp-ts-mode python-ts-mode rust-ts-mode) . my-eglot-ensure))
 
-(defun directory-candidate (&rest directories)
+;; Flymake: built-in on-the-fly diagnostics (also used by Eglot)
+(use-package flymake
+  :ensure nil
+  :hook (prog-mode . flymake-mode))
+
+(defun my-directory-candidate (&rest directories)
   "Return existing directory which first match."
   (seq-find #'file-directory-p directories))
 
 (defun my-org-dir (subdir)
   "Return SUBDIR of the org-mode notes repository, or nil if it doesn't exist."
-  (directory-candidate
+  (my-directory-candidate
    (expand-file-name subdir "~/proj/github/sengelha/org-mode")
    (concat "D:\\proj\\github\\sengelha\\org-mode\\" subdir)))
 
@@ -161,9 +159,6 @@ Runs before each agenda command so newly added files are picked up."
          ("C-M-i" . completion-at-point))
   :config
   (org-roam-db-autosync-mode))
-
-;; rust-mode: Rust language support
-(use-package rust-mode)
 
 ;; clang-format: Allow formatting files with clang-format
 (use-package clang-format)

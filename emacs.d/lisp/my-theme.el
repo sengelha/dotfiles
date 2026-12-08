@@ -1,6 +1,6 @@
 ;; -*- lexical-binding: t; -*-
 
-(defun font-candidate (&rest fonts)
+(defun my-font-candidate (&rest fonts)
   "Return existing font which first match."
   (cl-find-if (lambda (f) (find-font (font-spec :name f))) fonts))
 
@@ -10,8 +10,8 @@ FRAME is selected while checking fonts, so the lookup uses its display (this
 matters for daemon frames). Skips any face whose candidate fonts aren't
 installed, instead of failing."
   (with-selected-frame frame
-    (let* ((fixed-font (font-candidate "BlexMono Nerd Font" "Inconsolata Nerd Font" "Inconsolata" "Fira Code" "Consolas" "Menlo" "DejaVu Sans Mono"))
-           (variable-font (font-candidate "SF Pro" "Segoe UI" "Ubuntu Sans" "Lucida Grande" "Helvetica Neue" "Helvetica" "Arial"))
+    (let* ((fixed-font (my-font-candidate "BlexMono Nerd Font" "Inconsolata Nerd Font" "Inconsolata" "Fira Code" "Consolas" "Menlo" "DejaVu Sans Mono"))
+           (variable-font (my-font-candidate "SF Pro" "Segoe UI" "Ubuntu Sans" "Lucida Grande" "Helvetica Neue" "Helvetica" "Arial"))
            (fixed-font-height 140)
            (variable-font-height 140))
       (when fixed-font
