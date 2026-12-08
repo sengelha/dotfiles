@@ -1,4 +1,4 @@
-#!/usr/bin/env python -tt
+#!/usr/bin/env python3
 
 import logging
 import os
@@ -15,6 +15,7 @@ DOTFILES_CONFIG = {
         'config': '~/.config',
         'emacs.d': '~/.emacs.d',
         'gitconfig': '~/.gitconfig',
+        'gitignore_global': '~/.gitignore_global',
         'mutt': '~/.mutt',
         'muttrc': '~/.muttrc',
         'zshrc': '~/.zshrc',
@@ -44,7 +45,7 @@ def canonicalize_path(p):
 
 def copy_all_dotfiles():
     for k, v in DOTFILES_CONFIG.items():
-        if re.match(k, sys.platform):
+        if re.fullmatch(k, sys.platform):
             for src, dst in v.items():
                 src = canonicalize_path(src)
                 dst = canonicalize_path(dst)
