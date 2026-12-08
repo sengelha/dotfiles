@@ -5,7 +5,6 @@
 (tool-bar-mode -1)                     ; Disable the toolbar
 (tooltip-mode -1)                      ; Disable tooltips
 (set-fringe-mode 10)                   ; Give some breathing room
-(setq visible-bell t)                  ; Set up the visible bell
 (column-number-mode 1)                 ; Show column number in the mode line
 (line-number-mode 1)                   ; Show line number in the mode line
 (global-display-line-numbers-mode t)

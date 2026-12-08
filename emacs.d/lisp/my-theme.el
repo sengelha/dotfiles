@@ -5,21 +5,26 @@
   (cl-find-if (lambda (f) (find-font (font-spec :name f))) fonts))
 
 (defun my-frame-setup (frame)
-  "Custom setup for a newly created FRAME."
-  (select-frame frame)
-  (let* ((fixed-font (font-candidate "BlexMono Nerd Font" "Inconsolata Nerd Font" "Inconsolata" "Fira Code" "Consolas" "Menlo" "DejaVu Sans Mono"))
-         (variable-font (font-candidate "SF Pro" "Segoe UI" "Ubuntu Sans" "Lucida Grande" "Helvetica Neue" "Helvetica" "Arial"))
-         (fixed-font-height 140)
-         (variable-font-height 140))
-    (set-face-attribute 'default nil
-                        :family fixed-font
-                        :height fixed-font-height)
-    (set-face-attribute 'fixed-pitch nil
-                        :family fixed-font
-                        :height fixed-font-height)
-    (set-face-attribute 'variable-pitch nil
-                        :family variable-font
-                        :height variable-font-height)))
+  "Set fonts when FRAME is created.
+FRAME is selected while checking fonts, so the lookup uses its display (this
+matters for daemon frames). Skips any face whose candidate fonts aren't
+installed, instead of failing."
+  (with-selected-frame frame
+    (let* ((fixed-font (font-candidate "BlexMono Nerd Font" "Inconsolata Nerd Font" "Inconsolata" "Fira Code" "Consolas" "Menlo" "DejaVu Sans Mono"))
+           (variable-font (font-candidate "SF Pro" "Segoe UI" "Ubuntu Sans" "Lucida Grande" "Helvetica Neue" "Helvetica" "Arial"))
+           (fixed-font-height 140)
+           (variable-font-height 140))
+      (when fixed-font
+        (set-face-attribute 'default nil
+                            :family fixed-font
+                            :height fixed-font-height)
+        (set-face-attribute 'fixed-pitch nil
+                            :family fixed-font
+                            :height fixed-font-height))
+      (when variable-font
+        (set-face-attribute 'variable-pitch nil
+                            :family variable-font
+                            :height variable-font-height)))))
 
 (add-hook 'after-make-frame-functions #'my-frame-setup)
 (unless (daemonp)

@@ -116,7 +116,8 @@ Runs before each agenda command so newly added files are picked up."
   (org-agenda-custom-commands
    '(("d" "Daily agenda"
       ((agenda "" ((org-agenda-span 'day)))))))
-  (org-confirm-babel-evaluate nil)
+  ;; Run PlantUML blocks without prompting; ask before running any other language
+  (org-confirm-babel-evaluate (lambda (lang _body) (not (string= lang "plantuml"))))
   (org-image-max-width 'window)
   (org-plantuml-exec-mode 'plantuml)
   (org-plantuml-executable-path (executable-find "plantuml"))
