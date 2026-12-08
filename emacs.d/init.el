@@ -8,3 +8,4 @@
 (require 'my-global-keybindings)
 (require 'my-editor)
 (require 'my-modes)
+(require 'my-tools)

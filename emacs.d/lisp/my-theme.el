@@ -7,7 +7,6 @@
 (defun my-frame-setup (frame)
   "Custom setup for a newly created FRAME."
   (select-frame frame)
-  (set-frame-size frame 180 80)
   (let* ((fixed-font (font-candidate "BlexMono Nerd Font" "Inconsolata Nerd Font" "Inconsolata" "Fira Code" "Consolas" "Menlo" "DejaVu Sans Mono"))
          (variable-font (font-candidate "SF Pro" "Segoe UI" "Ubuntu Sans" "Lucida Grande" "Helvetica Neue" "Helvetica" "Arial"))
          (fixed-font-height 140)

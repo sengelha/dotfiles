@@ -76,14 +76,22 @@
 (use-package yaml-mode)
 
 ;; lsp-mode: Language server mode
+(defun my-lsp-mode-setup-completion ()
+  "Filter LSP completions with orderless, so they behave like the rest of corfu."
+  (setf (alist-get 'styles (alist-get 'lsp-capf completion-category-defaults))
+        '(orderless)))
+
 (use-package lsp-mode
   :init
   (setq lsp-keymap-prefix "C-c l")
+  :custom
+  (lsp-completion-provider :none)      ; Use corfu, not company
   :hook ((csharp-mode . lsp)
          (csharp-ts-mode . lsp)
          (python-mode . lsp)
          (python-ts-mode . lsp)
-         (lsp-mode . lsp-enable-which-key-integration))
+         (lsp-mode . lsp-enable-which-key-integration)
+         (lsp-completion-mode . my-lsp-mode-setup-completion))
   :commands lsp)
 
 (defun directory-candidate (&rest directories)

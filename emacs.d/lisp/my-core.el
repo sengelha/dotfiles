@@ -18,9 +18,17 @@
 (require 'use-package)
 (setq use-package-always-ensure t)
 
-;; Add additional directories to path if necessary
-(if (file-directory-p "/opt/homebrew/bin")
-    (add-to-list 'exec-path "/opt/homebrew/bin" t))
+;; Larger reads from subprocesses (the 4KB default slows down language servers)
+(setq read-process-output-max (* 1024 1024))
+
+;; exec-path-from-shell: on macOS, GUI Emacs doesn't inherit the shell's PATH.
+;; Copy PATH (and MANPATH) from a login shell so Homebrew, ~/.local/bin, etc.
+;; are visible both to Emacs and to the programs it launches.
+(use-package exec-path-from-shell
+  :if (and (eq system-type 'darwin)
+           (or (display-graphic-p) (daemonp)))
+  :config
+  (exec-path-from-shell-initialize))
 
 (provide 'my-core)
 ;;; my-core.el ends here

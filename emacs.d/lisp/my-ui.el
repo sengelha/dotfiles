@@ -6,9 +6,18 @@
 (tooltip-mode -1)                      ; Disable tooltips
 (set-fringe-mode 10)                   ; Give some breathing room
 (setq visible-bell t)                  ; Set up the visible bell
-(setq column-number-mode t)
-(setq line-number-mode t)
+(column-number-mode 1)                 ; Show column number in the mode line
+(line-number-mode 1)                   ; Show line number in the mode line
 (global-display-line-numbers-mode t)
+
+;; Built-in conveniences
+(recentf-mode 1)                       ; Remember recently opened files (used by consult-buffer)
+(save-place-mode 1)                    ; Reopen files at the last cursor position
+(global-auto-revert-mode 1)            ; Reload buffers when files change on disk
+(delete-selection-mode 1)              ; Typing replaces the active region
+(editorconfig-mode 1)                  ; Respect .editorconfig files
+(when (fboundp 'pixel-scroll-precision-mode)
+  (pixel-scroll-precision-mode 1))     ; Smooth trackpad/mouse scrolling
 
 ;; Configure whitespace display
 (global-whitespace-mode 1)
@@ -40,7 +49,13 @@
   (vertico-mode 1))
 
 ;; consult: search and navigate via completing-read
-(use-package consult)
+(use-package consult
+  :bind (("C-x b" . consult-buffer)    ; Buffers, recent files and bookmarks
+         ("M-y"   . consult-yank-pop)
+         ("M-g g" . consult-goto-line)
+         ("M-g i" . consult-imenu)
+         ("M-s l" . consult-line)
+         ("M-s r" . consult-ripgrep)))
 
 ;; corfu: in-buffer completion
 (use-package corfu
