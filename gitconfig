@@ -1,11 +1,26 @@
 [user]
 	email = sengelha@gmail.com
 	name = Steven Engelhardt
+[core]
+	excludesFile = ~/.gitignore_global
 [push]
 	default = simple
+	autoSetupRemote = true
 [pull]
 	rebase = false
+	ff = only
+[fetch]
+	prune = true
+[rerere]
+	enabled = true
+[diff]
+	algorithm = histogram
+[merge]
+	conflictStyle = zdiff3
 [alias]
 	branches = !git for-each-ref --sort='-committerdate:iso8601' --format=' %(committerdate:iso8601)|%(committerdate:relative)|%(refname:short)|%(committername)' refs/remotes | column -s '|' -t
 [init]
 	defaultBranch = main
+# Machine-specific overrides (e.g. a work email). Keep this last so it wins.
+[include]
+	path = ~/.gitconfig.local
