@@ -1,7 +1,9 @@
-# Add extra directories to path
+# Add extra directories to path (keeping PATH free of duplicates when
+# this file is re-sourced)
+typeset -U path
 for d in $HOME/go/bin $HOME/.dotnet/tools $HOME/.cargo/bin $HOME/.local/bin /Applications/Docker.app/Contents/Resources/bin; do
   if [[ -d $d ]]; then
-    export PATH=$d:$PATH
+    path=($d $path)
   fi
 done
 
@@ -22,6 +24,6 @@ export EDITOR='nvim'
 # Custom aliases
 alias vim="nvim"
 
-if type fortune &> /dev/null; then
+if [[ -o interactive ]] && (( $+commands[fortune] )); then
   fortune
 fi
