@@ -1,14 +1,14 @@
 ;; -*- lexical-binding: t; -*-
 
 ;; Put backup files neatly away
-(let ((backup-dir "~/.emacs.d/backups")
-      (auto-saves-dir "~/emacs.d/auto-saves"))
+(let ((backup-dir (expand-file-name "backups/" user-emacs-directory))
+      (auto-saves-dir (expand-file-name "auto-saves/" user-emacs-directory)))
   (dolist (dir (list backup-dir auto-saves-dir))
-    (when (not (file-directory-p dir))
+    (unless (file-directory-p dir)
       (make-directory dir t)))
   (setq backup-directory-alist `(("." . ,backup-dir))
         auto-save-file-name-transforms `((".*" ,auto-saves-dir t))
-        auto-save-list-file-prefix (concat auto-saves-dir ".saves-")
+        auto-save-list-file-prefix (expand-file-name ".saves-" auto-saves-dir)
         tramp-backup-directory-alist `((".*" . ,backup-dir))
         tramp-auto-save-directory auto-saves-dir))
 
@@ -24,7 +24,6 @@
 
 ; Global character encoding
 (set-language-environment "UTF-8")
-(setq default-buffer-file-coding-system 'utf-8)
 (prefer-coding-system 'utf-8)
 
 (provide 'my-editor)

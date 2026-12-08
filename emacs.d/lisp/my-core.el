@@ -2,21 +2,18 @@
 
 (require 'cl-lib)
 
-;; Don't touch the emacs init file
-(setq custom-file "~/.emacs.d/custom.el")
+;; Keep Customize output out of init.el, but still load it
+(setq custom-file (expand-file-name "custom.el" user-emacs-directory))
+(load custom-file 'noerror 'nomessage)
 
-;; Initialize package sources
+;; Package sources. package.el and use-package are built in (Emacs 29+) and
+;; packages are activated automatically before init.el runs, so no explicit
+;; `package-initialize' or bootstrap is needed. use-package refreshes the
+;; archive contents on demand when it has to install something.
 (require 'package)
-(setq package-archives '(("melpa" . "https://melpa.org/packages/")
-                        ("org" . "https://orgmode.org/elpa/")
-                        ("elpa" . "https://elpa.gnu.org/packages/")))
-(package-initialize)
-(unless package-archive-contents
-  (package-refresh-contents))
-
-;; Initialize use-package on non-Linux platforms
-(unless (package-installed-p 'use-package)
-  (package-install 'use-package))
+(setq package-archives '(("gnu"    . "https://elpa.gnu.org/packages/")
+                         ("nongnu" . "https://elpa.nongnu.org/nongnu/")
+                         ("melpa"  . "https://melpa.org/packages/")))
 
 (require 'use-package)
 (setq use-package-always-ensure t)

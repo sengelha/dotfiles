@@ -24,7 +24,6 @@
 
 ;; treemacs: folder tree
 (use-package treemacs
-  :ensure t
   :custom
   (treemacs-expand-after-init t)
   (treemacs-follow-mode t)
@@ -41,8 +40,7 @@
   (vertico-mode 1))
 
 ;; consult: search and navigate via completing-read
-(use-package consult
-  :ensure t)
+(use-package consult)
 
 ;; corfu: in-buffer completion
 (use-package corfu
@@ -80,7 +78,6 @@
 
 ;; embark: mini-buffer actions rooted in keymaps
 (use-package embark
-  :ensure t
   :bind
   (("C-." . embark-act)         ;; pick some comfortable binding
    ("C-;" . embark-dwim)        ;; good alternative: M-.
@@ -94,17 +91,17 @@
                  (window-parameters (mode-line-format . none)))))
 
 (use-package embark-consult
-  :ensure t ; only need to install it, embark loads it after consult if found
+  ;; only need to install it, embark loads it after consult if found
   :hook
   (embark-collect-mode . consult-preview-at-point-mode))
 
-;; which-key: interactive help when using C-c, etc.
+;; which-key: interactive help when using C-c, etc. (built in since Emacs 30)
 (use-package which-key
-  :after lsp-mode
-  :init (which-key-mode)
-  :diminish which-key-mode
+  :ensure nil
+  :custom
+  (which-key-idle-delay 0.3)
   :config
-  (setq which-key-idle-delay 0.3))
+  (which-key-mode 1))
 
 ;; savehist: Persist history over Emacs restarts
 (use-package savehist
@@ -117,7 +114,6 @@
 
 ;; helpful: Better help
 (use-package helpful
-  :ensure t
   :bind
   ([remap describe-function] . helpful-function)
   ([remap describe-command] . helpful-command)
@@ -126,7 +122,6 @@
 
 ;; keyfreq: Track which commands I use; show with M-x keyfreq-show
 (use-package keyfreq
-  :ensure t
   :config
   (keyfreq-mode 1)
   (keyfreq-autosave-mode 1))

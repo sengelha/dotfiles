@@ -28,7 +28,6 @@
 
 ;; doom-themes: Use Doom color themes
 (use-package doom-themes
-  :ensure t
   :custom
   (doom-themes-enable-bold t)
   (doom-themes-enable-italic t)
@@ -39,13 +38,13 @@
   (doom-themes-treemacs-config)
   (doom-themes-org-config))
 
-;; all-the-icons: Install icons package
-(use-package all-the-icons
-  :ensure t)
+;; nerd-icons: icons used by doom-modeline and doom-themes' treemacs theme.
+;; Uses the glyphs from the Nerd Font set above; if icons render as boxes,
+;; run M-x nerd-icons-install-fonts once.
+(use-package nerd-icons)
 
 ;; doom-modeline: Install doom modeline
 (use-package doom-modeline
-  :ensure t
   :init (doom-modeline-mode 1))
 
 ;; rainbow-delimiters: colorful matching () delimiters

@@ -1,8 +1,20 @@
 ;; -*- lexical-binding: t; -*-
 
+;; Tree-sitter: use the built-in *-ts-mode variants for these languages.
+;; Emacs asks before downloading a missing grammar the first time a file of
+;; that type is visited (`treesit-auto-install-grammar' defaults to `ask').
+(use-package treesit
+  :ensure nil
+  :custom
+  (treesit-enabled-modes '(python-ts-mode
+                           rust-ts-mode
+                           csharp-ts-mode
+                           yaml-ts-mode
+                           json-ts-mode
+                           cmake-ts-mode)))
+
 ;; JSON
-(use-package json-mode
-  :ensure t)
+(use-package json-mode)
 
 ;; LaTeX
 (use-package tex
@@ -11,26 +23,24 @@
   (setq TeX-auto-save t)
   (setq TeX-parse-self t)
   (setq-default TeX-master nil) ; Query for master file
-  (setq safe-local-variable-values '((TeX-command-extra-options . "-shell-escape")))
+  (add-to-list 'safe-local-variable-values '(TeX-command-extra-options . "-shell-escape"))
   (setq reftex-plug-into-AUCTeX t)
-  :hook (LaTeX-mode-hook . (lambda ()
-                             (setq indent-tabs-mode nil)
-                             (setq tab-width 2)
-                             (setopt display-fill-column-indicator-column 80)
-                             (display-fill-column-indicator-mode)
-                             (turn-on-auto-fill)
-                             (turn-on-reftex))))
+  :hook (LaTeX-mode . (lambda ()
+                        (setq indent-tabs-mode nil)
+                        (setq tab-width 2)
+                        (setopt display-fill-column-indicator-column 80)
+                        (display-fill-column-indicator-mode)
+                        (turn-on-auto-fill)
+                        (turn-on-reftex))))
 
 ;; PlantUML
 (use-package plantuml-mode
-  :ensure t
   :custom
   (plantuml-default-exec-mode 'executable)
   (plantuml-executable-path (executable-find "plantuml")))
 
 ;; Markdown
 (use-package markdown-mode
-  :ensure t
   :config
   (setq markdown-fontify-code-blocks-natively t)
   :custom-face
@@ -42,44 +52,37 @@
                            (display-fill-column-indicator-mode))))
 
 ;; CMake
-(use-package cmake-mode
-  :ensure t)
+(use-package cmake-mode)
 
 ;; Terraform
-(use-package terraform-mode
-  :ensure t)
+(use-package terraform-mode)
 
-;; csharp-mode
+;; C# (csharp-mode and csharp-ts-mode are built in since Emacs 29)
+(defun my-csharp-setup ()
+  "Settings for C# buffers."
+  (setq indent-tabs-mode t)
+  (setq tab-width 4)
+  (electric-pair-local-mode 1))
+
 (use-package csharp-mode
-  :ensure t
-  :hook (csharp-mode . (lambda ()
-                         (setq indent-tabs-mode t)
-                         (setq tab-width 4)
-                         (electric-pair-local-mode 1))))
+  :ensure nil
+  :hook ((csharp-mode csharp-ts-mode) . my-csharp-setup))
 
 ;; C# .csproj support
 (use-package csproj-mode
-  :ensure t
   :mode (("\\.props\\'" . csproj-mode)))
 
 ;; YAML
-(use-package yaml-mode
-  :ensure t)
-
-;; Makefile mode
-(require 'make-mode)
-
-;; Python
-(use-package python
-  :mode ("\\.py\\'" . python-mode))
+(use-package yaml-mode)
 
 ;; lsp-mode: Language server mode
 (use-package lsp-mode
   :init
   (setq lsp-keymap-prefix "C-c l")
-  :hook (
-         (csproj-mode . lsp)
+  :hook ((csharp-mode . lsp)
+         (csharp-ts-mode . lsp)
          (python-mode . lsp)
+         (python-ts-mode . lsp)
          (lsp-mode . lsp-enable-which-key-integration))
   :commands lsp)
 
@@ -87,14 +90,21 @@
   "Return existing directory which first match."
   (seq-find #'file-directory-p directories))
 
+(defun my-org-dir (subdir)
+  "Return SUBDIR of the org-mode notes repository, or nil if it doesn't exist."
+  (directory-candidate
+   (expand-file-name subdir "~/proj/github/sengelha/org-mode")
+   (concat "D:\\proj\\github\\sengelha\\org-mode\\" subdir)))
+
+(defun my-org-refresh-agenda-files (&rest _)
+  "Set `org-agenda-files' to every .org file under the agenda directory.
+Runs before each agenda command so newly added files are picked up."
+  (when-let* ((dir (my-org-dir "agenda")))
+    (setq org-agenda-files (directory-files-recursively dir "\\.org\\'"))))
+
 ;; org: org mode
 (use-package org
-  :ensure t
   :custom
-  (org-agenda-files
-   (directory-files-recursively
-    (directory-candidate "~/proj/github/sengelha/org-mode/agenda" "D:\\proj\\github\\sengelha\\org-mode\\agenda")
-    "\\.org$"))
   (org-agenda-custom-commands
    '(("d" "Daily agenda"
       ((agenda "" ((org-agenda-span 'day)))))))
@@ -103,7 +113,10 @@
   (org-plantuml-exec-mode 'plantuml)
   (org-plantuml-executable-path (executable-find "plantuml"))
   (org-startup-with-inline-images t)
+  :init
+  (advice-add 'org-agenda :before #'my-org-refresh-agenda-files)
   :config
+  (my-org-refresh-agenda-files)
   (org-babel-do-load-languages
    'org-babel-load-languages
    '((plantuml . t)))
@@ -113,40 +126,38 @@
   :hook
   (org-mode . (lambda ()
                 (display-fill-column-indicator-mode 1)))
-  (org-babel-after-execute . org-redisplay-inline-images))
+  (org-babel-after-execute . org-link-preview-refresh))
 
-;; org-journal: Journaling
+;; org-journal: Journaling (only when the journal directory exists)
 (use-package org-journal
-  :ensure t
+  :if (my-org-dir "journal")
   :bind
   ("C-c o j" . org-journal-new-entry)
   :custom
   (org-journal-date-prefix "#+title: ")
   (org-journal-file-format "%Y-%m-%d.org")
-  (org-journal-dir (directory-candidate "~/proj/github/sengelha/org-mode/journal" "D:\\proj\\github\\sengelha\\org-mode\\journal"))
+  (org-journal-dir (my-org-dir "journal"))
   (org-journal-date-format "%A, %d %B %Y"))
 
-;; org-roam: Personal knowledge base
+;; org-roam: Personal knowledge base (only when the roam directory exists)
 (use-package org-roam
-  :ensure t
+  :if (my-org-dir "roam")
   :custom
   (org-roam-completion-everywhere t)
-  (org-roam-directory (directory-candidate "~/proj/github/sengelha/org-mode/roam" "D:\\proj\\github\\sengelha\\org-mode\\roam"))
+  (org-roam-directory (my-org-dir "roam"))
   :bind (("C-c n l" . org-roam-buffer-toggle)
-        ("C-c n f" . org-roam-node-find)
-        ("C-c n i" . org-roam-node-insert)
-        :map org-mode-map
-        ("C-M-i" . completion-at-point))
+         ("C-c n f" . org-roam-node-find)
+         ("C-c n i" . org-roam-node-insert)
+         :map org-mode-map
+         ("C-M-i" . completion-at-point))
   :config
   (org-roam-db-autosync-mode))
 
 ;; rust-mode: Rust language support
-(use-package rust-mode
-  :ensure t)
+(use-package rust-mode)
 
 ;; clang-format: Allow formatting files with clang-format
-(use-package clang-format
-  :ensure t)
+(use-package clang-format)
 
 (provide 'my-modes)
 ;;; my-modes.el ends here
