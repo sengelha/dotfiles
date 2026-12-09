@@ -213,9 +213,20 @@ Runs before each agenda command so newly added files are picked up."
 ;; org: org mode
 (use-package org
   :custom
+  ;; Stamp CLOSED: when a task is marked DONE so the weekly review can list it
+  (org-log-done 'time)
   (org-agenda-custom-commands
    '(("d" "Daily agenda"
-      ((agenda "" ((org-agenda-span 'day)))))))
+      ((agenda "" ((org-agenda-span 'day)))))
+     ;; Weekly review: what closed in the last 7 days, then what is NEXT/WAITING
+     ("w" "Weekly review"
+      ((agenda "" ((org-agenda-span 7)
+                   (org-agenda-start-day "-6d")
+                   (org-agenda-start-on-weekday nil)
+                   (org-agenda-start-with-log-mode t)
+                   (org-agenda-log-mode-items '(closed))))
+       (todo "NEXT")
+       (todo "WAITING")))))
   ;; Run PlantUML blocks without prompting; ask before running any other language
   (org-confirm-babel-evaluate (lambda (lang _body) (not (string= lang "plantuml"))))
   (org-image-max-width 'window)
