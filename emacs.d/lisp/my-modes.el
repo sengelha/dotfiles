@@ -165,6 +165,51 @@ Runs before each agenda command so newly added files are picked up."
   (when-let* ((dir (my-org-dir "agenda")))
     (setq org-agenda-files (directory-files-recursively dir "\\.org\\'"))))
 
+(defvar my-org-roam-idea-title nil
+  "Title of the idea currently being captured by `my-org-roam-idea-file'.")
+
+(defun my-org-roam-idea-file ()
+  "Prompt for an idea title and return the path of a new org-roam note for it."
+  (require 'org-roam)
+  (let ((title (read-string "Idea: ")))
+    (setq my-org-roam-idea-title title)
+    (expand-file-name
+     (format "%s-%s.org"
+             (format-time-string "%Y%m%d%H%M%S")
+             (org-roam-node-slug (org-roam-node-create :title title)))
+     org-roam-directory)))
+
+;; Weekly summary notes: one roam note per ISO week, linked to a hub note
+(defconst my-org-roam-weekly-hub-title "Weekly Summaries"
+  "Title of the roam hub note that every weekly summary links to.")
+
+(defun my-org-roam-weekly-summary ()
+  "Visit this week's summary note, creating it (linked to the hub) if needed."
+  (interactive)
+  (require 'org-roam)
+  (let* ((title (format-time-string "%G-W%V Weekly Summary"))
+         (node (org-roam-node-from-title-or-alias title)))
+    (if node
+        (org-roam-node-visit node)
+      (let ((hub (or (org-roam-node-from-title-or-alias my-org-roam-weekly-hub-title)
+                     (progn (org-roam-db-sync)
+                            (org-roam-node-from-title-or-alias my-org-roam-weekly-hub-title))
+                     (user-error "No \"%s\" hub note found" my-org-roam-weekly-hub-title)))
+            (monday (time-subtract nil (days-to-time
+                                        (1- (string-to-number (format-time-string "%u")))))))
+        (find-file (expand-file-name
+                    (format "%s-%s.org"
+                            (format-time-string "%Y%m%d%H%M%S")
+                            (org-roam-node-slug (org-roam-node-create :title title)))
+                    org-roam-directory))
+        (insert (format ":PROPERTIES:\n:ID:       %s\n:END:\n#+title: %s\n#+filetags: :work:weekly:\n#+date: %s\n\nHub: [[id:%s][%s]]\n\n* Accomplished\n\n* Notes touched\n\n* Decisions and learnings\n\n* Carry-over\n"
+                        (org-id-new) title
+                        (format-time-string "[%Y-%m-%d %a]" monday)
+                        (org-roam-node-id hub) (org-roam-node-title hub)))
+        (save-buffer)
+        (goto-char (point-min))
+        (search-forward "* Accomplished\n" nil t)))))
+
 ;; org: org mode
 (use-package org
   :custom
@@ -181,12 +226,20 @@ Runs before each agenda command so newly added files are picked up."
   (advice-add 'org-agenda :before #'my-org-refresh-agenda-files)
   :config
   (my-org-refresh-agenda-files)
+  ;; C-c o c i: capture an idea as a new org-roam note
+  (when (my-org-dir "roam")
+    (require 'org-capture)
+    (setf (alist-get "i" org-capture-templates nil nil #'equal)
+          '("Idea" plain (file my-org-roam-idea-file)
+            ":PROPERTIES:\n:ID:       %(org-id-new)\n:END:\n#+title: %(identity my-org-roam-idea-title)\n#+filetags: :work:idea:\n#+date: %U\n\n%?"
+            :empty-lines 0 :unnarrowed t)))
   (org-babel-do-load-languages
    'org-babel-load-languages
    '((plantuml . t)))
   :bind (("C-c o l" . org-store-link)
          ("C-c o a" . org-agenda)
-         ("C-c o c" . org-capture))
+         ("C-c o c" . org-capture)
+         ("C-c o w" . my-org-roam-weekly-summary))
   :hook
   (org-mode . (lambda ()
                 (display-fill-column-indicator-mode 1)))
@@ -215,10 +268,7 @@ Runs before each agenda command so newly added files are picked up."
          :map org-mode-map
          ("C-M-i" . completion-at-point))
   :config
-  (org-roam-db-autosync-mode)
-  ;; Capture templates live in the org-mode notes repository
-  (when-let* ((dir (my-org-dir "config")))
-    (load (expand-file-name "org-roam-capture.el" dir) 'noerror)))
+  (org-roam-db-autosync-mode))
 
 ;; clang-format: Allow formatting files with clang-format
 (use-package clang-format)
