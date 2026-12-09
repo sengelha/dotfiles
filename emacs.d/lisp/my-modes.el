@@ -244,6 +244,13 @@ Runs before each agenda command so newly added files are picked up."
           '("Idea" plain (file my-org-roam-idea-file)
             ":PROPERTIES:\n:ID:       %(org-id-new)\n:END:\n#+title: %(identity my-org-roam-idea-title)\n#+filetags: :work:idea:\n#+date: %U\n\n%?"
             :empty-lines 0 :unnarrowed t)))
+  ;; C-c o c t: capture a task into the Inbox of agenda/todo.org
+  (when (my-org-dir "agenda")
+    (require 'org-capture)
+    (setf (alist-get "t" org-capture-templates nil nil #'equal)
+          `("Task" entry (file+headline ,(expand-file-name "todo.org" (my-org-dir "agenda")) "Inbox")
+            "* TODO %?\n:PROPERTIES:\n:CREATED: %U\n:END:\n"
+            :empty-lines 0)))
   (org-babel-do-load-languages
    'org-babel-load-languages
    '((plantuml . t)))
