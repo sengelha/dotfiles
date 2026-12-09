@@ -2,11 +2,18 @@
 
 Personal dotfiles: Emacs, Neovim, zsh, git and mutt config. See `README.md`.
 
-## Changes must go through a pull request
+## Git workflow
 
-**Never commit or push directly to `main`.** For every change:
+**Do not create a commit, push a branch or open a pull request until the user
+explicitly asks** (e.g. "commit", "commit and push", "open a PR"). Editing files
+in the working tree is fine; stop there and wait. Approval for one commit does
+not carry over to the next: ask again each time.
+
+Once asked, changes must go through a pull request. **Never commit or push
+directly to `main`.**
 
 1. Create a branch from an up-to-date `main` (e.g. `git switch -c <topic>`).
+   Creating or switching local branches does not need approval.
 2. Commit there and push the branch.
 3. Open a pull request with `gh pr create`. Wait for CI (`.github/workflows/ci.yml`)
    to pass before merging.
