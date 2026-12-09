@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends emacs-nox luajit zsh
+
+      - name: Python (install.py)
+        run: python3 -m py_compile install.py
+
+      - name: Installer runs into a scratch HOME
+        run: |
+          export HOME="$(mktemp -d)"
+          python3 install.py
+          test -f "$HOME/.emacs.d/init.el"
+          test -f "$HOME/.config/nvim/init.lua"
+
+      - name: Shell (zshrc)
+        run: zsh -n zshrc
+
+      - name: Lua syntax (nvim config)
+        run: |
+          find config/nvim -name '*.lua' -print0 |
+            xargs -0 -n1 sh -c 'luajit -bl "$0" >/dev/null || { echo "FAILED: $0"; exit 1; }'
+
+      - name: Elisp syntax (emacs config)
+        run: |
+          for f in emacs.d/init.el emacs.d/early-init.el emacs.d/lisp/*.el; do
+            emacs --batch --eval "
+              (with-temp-buffer
+                (insert-file-contents \"$f\")
+                (emacs-lisp-mode)
+                (check-parens)
+                (goto-char (point-min))
+                (condition-case err
+                    (while t (read (current-buffer)))
+                  (end-of-file nil)
+                  (error (message \"%s: %S\" \"$f\" err) (kill-emacs 1))))" ||
+              { echo "FAILED: $f"; exit 1; }
+          done
