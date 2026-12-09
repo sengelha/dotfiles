@@ -217,11 +217,13 @@ Runs before each agenda command so newly added files are picked up."
   (org-log-done 'time)
   (org-agenda-custom-commands
    '(;; Weekly agenda (overrides the built-in "a"), plus NEXT items with no deadline
-     ("a" "Weekly agenda + NEXT"
-      ((agenda "" ((org-agenda-span 'week)))
+     ("a" "Weekly agenda (forward) + NEXT/WAITING"
+      ((agenda "" ((org-agenda-span 7)
+                   (org-agenda-start-on-weekday nil)))
        (todo "NEXT" ((org-agenda-overriding-header "NEXT (no deadline)")
                      (org-agenda-skip-function
-                      '(org-agenda-skip-entry-if 'deadline))))))
+                      '(org-agenda-skip-entry-if 'deadline))))
+       (todo "WAITING")))
      ("d" "Daily agenda"
       ((agenda "" ((org-agenda-span 'day)))))
      ;; Weekly review: what closed in the last 7 days, then what is NEXT/WAITING
