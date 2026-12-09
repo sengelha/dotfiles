@@ -237,6 +237,14 @@ Runs before each agenda command so newly added files are picked up."
   (advice-add 'org-agenda :before #'my-org-refresh-agenda-files)
   :config
   (my-org-refresh-agenda-files)
+  ;; C-c o c t: capture a task under "Inbox" in agenda/todo.org
+  (when (my-org-dir "agenda")
+    (require 'org-capture)
+    (setf (alist-get "t" org-capture-templates nil nil #'equal)
+          `("Task" entry
+            (file+headline ,(expand-file-name "todo.org" (my-org-dir "agenda")) "Inbox")
+            "* TODO %?\n:PROPERTIES:\n:CREATED: %U\n:END:\n"
+            :empty-lines 0)))
   ;; C-c o c i: capture an idea as a new org-roam note
   (when (my-org-dir "roam")
     (require 'org-capture)
