@@ -165,22 +165,20 @@ Runs before each agenda command so newly added files are picked up."
   (when-let* ((dir (my-org-dir "agenda")))
     (setq org-agenda-files (directory-files-recursively dir "\\.org\\'"))))
 
-(defun my-org-agenda-skip-unless-closed-this-week ()
-  "Skip the current entry unless its CLOSED stamp is in the current week.
-The week runs Monday through Sunday. Entries with no CLOSED stamp are skipped."
+(defun my-org-agenda-skip-unless-closed-last-7-days ()
+  "Skip the current entry unless its CLOSED stamp is within the last 7 days.
+The window is the 7 days ending today, starting at midnight 6 days ago.
+Entries with no CLOSED stamp are skipped."
   (let* ((end (save-excursion (org-end-of-subtree t)))
          (closed (org-entry-get nil "CLOSED"))
-         (now (decode-time))
-         (monday (time-subtract
-                  (current-time)
-                  (days-to-time (mod (- (decoded-time-weekday now) 1) 7))))
-         (week-start (let ((d (decode-time monday)))
-                       (setf (decoded-time-hour d) 0
-                             (decoded-time-minute d) 0
-                             (decoded-time-second d) 0)
-                       (encode-time d))))
+         (start (let ((d (decode-time (time-subtract (current-time)
+                                                     (days-to-time 6)))))
+                  (setf (decoded-time-hour d) 0
+                        (decoded-time-minute d) 0
+                        (decoded-time-second d) 0)
+                  (encode-time d))))
     (if (and closed
-             (not (time-less-p (org-time-string-to-time closed) week-start)))
+             (not (time-less-p (org-time-string-to-time closed) start)))
         nil
       end)))
 
@@ -249,15 +247,17 @@ The week runs Monday through Sunday. Entries with no CLOSED stamp are skipped."
                      (org-agenda-skip-function
                       '(org-agenda-skip-entry-if 'deadline))))
        (todo "WAITING")))
-     ;; Weekly review: everything completed this week (Mon-Sun), then NEXT/WAITING
+     ;; Weekly review: what closed in the last 7 days, then what is NEXT/WAITING
      ("w" "Weekly review"
-      ((agenda "" ((org-agenda-span 'week)
-                   (org-agenda-start-on-weekday 1)
+      ((agenda "" ((org-agenda-span 7)
+                   (org-agenda-start-day "-6d")
+                   (org-agenda-start-on-weekday nil)
                    (org-agenda-start-with-log-mode t)
                    (org-agenda-log-mode-items '(closed))))
        (todo "DONE|CANCELLED"
-             ((org-agenda-overriding-header "Completed this week")
-              (org-agenda-skip-function #'my-org-agenda-skip-unless-closed-this-week)))
+             ((org-agenda-overriding-header "Completed in the last 7 days")
+              (org-agenda-skip-function
+               #'my-org-agenda-skip-unless-closed-last-7-days)))
        (todo "NEXT")
        (todo "WAITING")))))
   ;; Run PlantUML blocks without prompting; ask before running any other language
