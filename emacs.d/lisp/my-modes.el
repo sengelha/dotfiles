@@ -225,7 +225,11 @@ Runs before each agenda command so newly added files are picked up."
                       '(org-agenda-skip-entry-if 'deadline))))
        (todo "WAITING")))
      ("d" "Daily agenda"
-      ((agenda "" ((org-agenda-span 'day)))))
+      ((agenda "" ((org-agenda-span 'day)))
+       (todo "NEXT" ((org-agenda-overriding-header "NEXT (no deadline)")
+                     (org-agenda-skip-function
+                      '(org-agenda-skip-entry-if 'deadline))))
+       (todo "WAITING")))
      ;; Weekly review: what closed in the last 7 days, then what is NEXT/WAITING
      ("w" "Weekly review"
       ((agenda "" ((org-agenda-span 7)
