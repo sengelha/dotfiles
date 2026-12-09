@@ -4,20 +4,22 @@ Personal dotfiles: Emacs, Neovim, zsh, git and mutt config. See `README.md`.
 
 ## Git workflow
 
-**Do not create a commit, push a branch or open a pull request until the user
-explicitly asks** (e.g. "commit", "commit and push", "open a PR"). Editing files
-in the working tree is fine; stop there and wait. Approval for one commit does
-not carry over to the next: ask again each time.
+**Do not create a commit, push a branch, open a pull request or merge one until
+the user explicitly asks.** Editing files in the working tree is fine; stop
+there and wait. Approval for one change does not carry over to the next: ask
+again each time.
 
-Once asked, changes must go through a pull request. **Never commit or push
-directly to `main`.**
+**When the user asks to "commit" (or similar: "commit and push", "ship it",
+"open a PR"), run the whole flow below, including the merge.** Do not stop
+partway to ask again. **Never commit or push directly to `main`.**
 
 1. Create a branch from an up-to-date `main` (e.g. `git switch -c <topic>`).
    Creating or switching local branches does not need approval.
 2. Commit there and push the branch.
-3. Open a pull request with `gh pr create`. Wait for CI (`.github/workflows/ci.yml`)
-   to pass before merging.
-4. Do not merge the PR unless the user asks.
+3. Open a pull request with `gh pr create`.
+4. Wait for CI (`.github/workflows/ci.yml`) to pass. If it fails, fix it or
+   report the failure; do not merge a red PR.
+5. Merge the PR once CI is green, then switch back to an up-to-date `main`.
 
 This applies to small fixes too. If the working tree has uncommitted changes
 while on `main`, move them to a branch first.
