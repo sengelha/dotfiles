@@ -136,6 +136,10 @@
 ;; `brew install enchant pkgconf'). Skipped entirely if enchant isn't installed.
 (use-package jinx
   :if (or (executable-find "enchant-2") (executable-find "enchant"))
+  :custom
+  ;; GUI Emacs on macOS reports the "C" locale, which Jinx would otherwise
+  ;; use as its dictionary name (there is no such dictionary).
+  (jinx-languages "en_US")
   :hook ((text-mode prog-mode conf-mode) . jinx-mode)
   :bind (("M-$"   . jinx-correct)
          ("C-M-$" . jinx-languages)))
