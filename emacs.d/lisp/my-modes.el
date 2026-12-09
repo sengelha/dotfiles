@@ -216,7 +216,13 @@ Runs before each agenda command so newly added files are picked up."
   ;; Stamp CLOSED: when a task is marked DONE so the weekly review can list it
   (org-log-done 'time)
   (org-agenda-custom-commands
-   '(("d" "Daily agenda"
+   '(;; Weekly agenda (overrides the built-in "a"), plus NEXT items with no deadline
+     ("a" "Weekly agenda + NEXT"
+      ((agenda "" ((org-agenda-span 'week)))
+       (todo "NEXT" ((org-agenda-overriding-header "NEXT (no deadline)")
+                     (org-agenda-skip-function
+                      '(org-agenda-skip-entry-if 'deadline))))))
+     ("d" "Daily agenda"
       ((agenda "" ((org-agenda-span 'day)))))
      ;; Weekly review: what closed in the last 7 days, then what is NEXT/WAITING
      ("w" "Weekly review"
