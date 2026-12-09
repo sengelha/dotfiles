@@ -215,7 +215,10 @@ Runs before each agenda command so newly added files are picked up."
          :map org-mode-map
          ("C-M-i" . completion-at-point))
   :config
-  (org-roam-db-autosync-mode))
+  (org-roam-db-autosync-mode)
+  ;; Capture templates live in the org-mode notes repository
+  (when-let* ((dir (my-org-dir "config")))
+    (load (expand-file-name "org-roam-capture.el" dir) 'noerror)))
 
 ;; clang-format: Allow formatting files with clang-format
 (use-package clang-format)
