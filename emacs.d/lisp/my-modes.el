@@ -179,6 +179,20 @@ Runs before each agenda command so newly added files are picked up."
              (org-roam-node-slug (org-roam-node-create :title title)))
      org-roam-directory)))
 
+;; Idea notes are linked to the "Ideas" hub note, if it exists
+(defconst my-org-roam-ideas-hub-title "Ideas"
+  "Title of the roam hub note that every captured idea links to.")
+
+(defun my-org-roam-idea-hub-link ()
+  "Return a \"Hub: [[id:...][Ideas]]\" line for the Ideas hub, or \"\" if there is none."
+  (require 'org-roam)
+  (let ((hub (or (org-roam-node-from-title-or-alias my-org-roam-ideas-hub-title)
+                 (progn (org-roam-db-sync)
+                        (org-roam-node-from-title-or-alias my-org-roam-ideas-hub-title)))))
+    (if hub
+        (format "Hub: [[id:%s][%s]]\n\n" (org-roam-node-id hub) (org-roam-node-title hub))
+      "")))
+
 ;; Weekly summary notes: one roam note per ISO week, linked to a hub note
 (defconst my-org-roam-weekly-hub-title "Weekly Summaries"
   "Title of the roam hub note that every weekly summary links to.")
@@ -242,7 +256,7 @@ Runs before each agenda command so newly added files are picked up."
     (require 'org-capture)
     (setf (alist-get "i" org-capture-templates nil nil #'equal)
           '("Idea" plain (file my-org-roam-idea-file)
-            ":PROPERTIES:\n:ID:       %(org-id-new)\n:END:\n#+title: %(identity my-org-roam-idea-title)\n#+filetags: :work:idea:\n#+date: %U\n\n%?"
+            ":PROPERTIES:\n:ID:       %(org-id-new)\n:END:\n#+title: %(identity my-org-roam-idea-title)\n#+filetags: :work:idea:\n#+date: %U\n\n%(my-org-roam-idea-hub-link)%?"
             :empty-lines 0 :unnarrowed t)))
   (org-babel-do-load-languages
    'org-babel-load-languages
