@@ -27,9 +27,29 @@ installed, instead of failing."
                             :family variable-font
                             :height 1.0)))))
 
-(add-hook 'after-make-frame-functions #'my-frame-setup)
+(defun my-fit-frame-to-display (frame)
+  "Shrink graphical FRAME so it fits on its display.
+`default-frame-alist' asks for a large frame (see early-init.el), which
+overflows small screens such as a laptop panel. Only ever shrinks, and
+uses at most 75% of the display width and 80% of its height."
+  (when (display-graphic-p frame)
+    (let* ((max-cols (floor (* 0.75 (display-pixel-width frame))
+                            (frame-char-width frame)))
+           (max-rows (floor (* 0.80 (display-pixel-height frame))
+                            (frame-char-height frame)))
+           (cols (min (frame-width frame) max-cols))
+           (rows (min (frame-height frame) max-rows)))
+      (unless (and (= cols (frame-width frame)) (= rows (frame-height frame)))
+        (set-frame-size frame cols rows)))))
+
+(defun my-frame-setup-all (frame)
+  "Set fonts, then fit FRAME to its display."
+  (my-frame-setup frame)
+  (my-fit-frame-to-display frame))
+
+(add-hook 'after-make-frame-functions #'my-frame-setup-all)
 (unless (daemonp)
-  (my-frame-setup (selected-frame)))
+  (my-frame-setup-all (selected-frame)))
 
 ;; doom-themes: Use Doom color themes
 (use-package doom-themes
