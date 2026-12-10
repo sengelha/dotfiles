@@ -2,6 +2,9 @@
 #
 # Identity and anything machine-specific (from, realname, signature, folder)
 # belongs in ~/.mutt/local.rc, which is not kept in this repo. It is optional.
+# Default folder is /var/mail (not mutt's ~/Mail, which may not exist);
+# local.rc can override it.
+set folder="/var/mail"
 source "cat ~/.mutt/local.rc 2>/dev/null |"
 
 # Mailbox format
