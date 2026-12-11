@@ -296,6 +296,12 @@ Entries with no CLOSED stamp are skipped."
                 (display-fill-column-indicator-mode 1)))
   (org-babel-after-execute . org-link-preview-refresh))
 
+;; org-tidy: hide property drawers (CREATED etc.) to reduce visual noise
+(use-package org-tidy
+  :hook (org-mode . org-tidy-mode)
+  :custom
+  (org-tidy-properties-style 'invisible))
+
 ;; org-journal: Journaling (only when the journal directory exists)
 (use-package org-journal
   :if (my-org-dir "journal")
