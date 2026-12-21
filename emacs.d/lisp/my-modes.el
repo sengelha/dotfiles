@@ -300,7 +300,14 @@ Entries with no CLOSED stamp are skipped."
 (use-package org-tidy
   :hook (org-mode . org-tidy-mode)
   :custom
-  (org-tidy-properties-style 'invisible))
+  (org-tidy-properties-style 'invisible)
+  :config
+  ;; Capture templates insert property drawers, which org-tidy protects
+  ;; ("Property drawer is protected in org-tidy mode"), so turn it off in
+  ;; capture buffers.
+  (add-hook 'org-capture-mode-hook
+            (lambda () (when (bound-and-true-p org-tidy-mode)
+                         (org-tidy-mode -1)))))
 
 ;; org-journal: Journaling (only when the journal directory exists)
 (use-package org-journal
