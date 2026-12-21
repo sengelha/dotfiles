@@ -12,8 +12,18 @@ return {
       'go', 'json', 'lua', 'markdown', 'markdown_inline', 'python', 'query',
       'regex', 'rust', 'toml', 'vim', 'vimdoc', 'yaml',
     }
-    -- Installs only what is missing; runs asynchronously
-    if vim.fn.executable 'tree-sitter' == 1 then require('nvim-treesitter').install(parsers) end
+    -- Installs only what is missing; runs asynchronously. Deferred until after
+    -- startup so it doesn't race orgmode's own parser install: both share
+    -- $TEMP/nvim, and concurrent renames fail with EPERM on Windows.
+    if vim.fn.executable 'tree-sitter' == 1 then
+      vim.api.nvim_create_autocmd('User', {
+        pattern = 'VeryLazy',
+        once = true,
+        callback = function()
+          vim.defer_fn(function() require('nvim-treesitter').install(parsers) end, 5000)
+        end,
+      })
+    end
 
     vim.api.nvim_create_autocmd('FileType', {
       group = vim.api.nvim_create_augroup('my-treesitter', { clear = true }),
