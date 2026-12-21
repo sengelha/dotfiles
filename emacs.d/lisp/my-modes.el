@@ -301,13 +301,11 @@ Entries with no CLOSED stamp are skipped."
   :hook (org-mode . org-tidy-mode)
   :custom
   (org-tidy-properties-style 'invisible)
-  :config
-  ;; Capture templates insert property drawers, which org-tidy protects
-  ;; ("Property drawer is protected in org-tidy mode"), so turn it off in
-  ;; capture buffers.
-  (add-hook 'org-capture-mode-hook
-            (lambda () (when (bound-and-true-p org-tidy-mode)
-                         (org-tidy-mode -1)))))
+  ;; Capture buffers are indirect buffers that share the base buffer's
+  ;; overlays, so turning the mode off there does not remove the protection
+  ;; ("Property drawer is protected in org-tidy mode" on capture/abort).
+  ;; Disable the protection itself.
+  (org-tidy-protect-overlay nil))
 
 ;; org-journal: Journaling (only when the journal directory exists)
 (use-package org-journal
