@@ -13,7 +13,9 @@ return {
     end
     local org_root = find_org_root()
     if not org_root then return end -- No notes repository on this machine
-    require('orgmode').setup({
+    -- pcall: a failed parser install (e.g. locked temp files on Windows) must
+    -- not abort the keymap/LSP setup below; it is retried on the next start.
+    local ok, err = pcall(require('orgmode').setup, {
       org_agenda_files = { org_root .. '/agenda/**/*' },
       org_capture_templates = {
         j = {
@@ -23,6 +25,7 @@ return {
         }
       }
     })
+    if not ok then vim.notify('orgmode setup failed: ' .. tostring(err), vim.log.levels.WARN) end
 
     vim.keymap.set('n', '<leader>oj', "<cmd>lua require('orgmode').capture:open_template_by_shortcut('j')<CR>", { desc = 'Org Journal' })
     vim.lsp.enable('org')
