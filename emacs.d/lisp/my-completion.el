@@ -36,6 +36,11 @@
   (corfu-history-mode)
   (corfu-popupinfo-mode))       ; Show documentation next to the candidate
 
+;; No auto-popup while writing prose: completion there is on demand only
+;; (TAB, via `tab-always-indent', or C-M-i).
+(dolist (hook '(markdown-mode-hook gfm-mode-hook))
+  (add-hook hook (lambda () (setq-local corfu-auto nil))))
+
 ;; emacs: additional completion-related settings
 (use-package emacs
   :custom
